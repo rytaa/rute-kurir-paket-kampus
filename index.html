@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulasi Pencarian Jalur Cerdas - Rute Kurir Kampus</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Simulasi Pencarian Jalur Cerdas — Rute Kurir Paket Kampus</h1>
+      <p>Penerapan Intelligent Search pada Grid 16 &times; 24 dengan Kondisi Jalan Dinamis</p>
+    </div>
+    <span class="badge-algo">BFS &bull; Dijkstra &bull; Greedy Best-First &bull; A*</span>
+  </div>
+</header>
+
+<main class="container">
+  <!-- PANEL KIRI: KONTROL SIMULASI -->
+  <section class="panel-left">
+    <div class="card">
+      <h2 class="section-title">Pengaturan Rute</h2>
+
+      <div class="field">
+        <label for="startLoc">Lokasi Awal Kurir</label>
+        <select id="startLoc"></select>
+      </div>
+
+      <div class="field">
+        <label for="goalLoc">Lokasi Tujuan Paket</label>
+        <select id="goalLoc"></select>
+      </div>
+
+      <div class="field">
+        <label for="algoSelect">Algoritma Pencarian</label>
+        <select id="algoSelect">
+          <option value="bfs">Breadth-First Search (BFS)</option>
+          <option value="dijkstra">Dijkstra</option>
+          <option value="greedy">Greedy Best-First Search</option>
+          <option value="astar" selected>A* (A-Star)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="moveSelect">Arah Pergerakan</label>
+        <select id="moveSelect">
+          <option value="4" selected>4 Arah (Heuristik Manhattan)</option>
+          <option value="8">8 Arah + Diagonal (Heuristik Octile)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Kondisi Jalan Peta</h2>
+      <div class="mode-group">
+        <button type="button" class="btn-mode active" data-road="clear">Lancar (1)</button>
+        <button type="button" class="btn-mode" data-road="busy">Ramai (5)</button>
+        <button type="button" class="btn-mode" data-road="closed">Ditutup</button>
+      </div>
+      <p class="hint-text">Klik atau geser kursor pada petak jalan di peta untuk mengubah kondisi lalu lintas.</p>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Kontrol Simulasi</h2>
+      <div class="field">
+        <label for="speedRange">Kecepatan Animasi</label>
+        <div class="speed-row">
+          <input type="range" id="speedRange" min="1" max="100" value="65">
+          <span class="speed-val" id="speedLabel">Sedang</span>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <button type="button" class="btn-primary" id="btnRun">Mulai Pencarian Rute</button>
+        <button type="button" class="btn-secondary" id="btnPause">Jeda</button>
+        <button type="button" class="btn-secondary" id="btnReplay">Ulangi</button>
+        <button type="button" class="btn-secondary btn-full" id="btnResetMap">Reset Peta Awal</button>
+      </div>
+
+      <div class="alert-box" id="alertBox" role="alert"></div>
+    </div>
+  </section>
+
+  <!-- PANEL TENGAH: PETA KAMPUS GRID 16x24 -->
+  <section class="panel-center">
+    <div class="card">
+      <div class="map-header">
+        <h2 class="section-title map-title">Peta Simulasi Kampus (16 Baris &times; 24 Kolom)</h2>
+        <span id="coordInfo">Arahkan kursor ke petak untuk melihat koordinat</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="campusCanvas" width="960" height="640"></canvas>
+      </div>
+
+      <div class="legend-grid">
+        <div class="legend-item"><span class="swatch sw-clear"></span>Jalan Lancar (Biaya 1)</div>
+        <div class="legend-item"><span class="swatch sw-busy"></span>Jalan Ramai (Biaya 5)</div>
+        <div class="legend-item"><span class="swatch sw-closed"></span>Jalan Ditutup</div>
+        <div class="legend-item"><span class="swatch sw-building"></span>Area Gedung</div>
+        <div class="legend-item"><span class="swatch sw-start"></span>Lokasi Awal</div>
+        <div class="legend-item"><span class="swatch sw-goal"></span>Lokasi Tujuan</div>
+        <div class="legend-item"><span class="swatch sw-visited"></span>Petak Diperiksa</div>
+        <div class="legend-item"><span class="swatch sw-path"></span>Rute Terpilih</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANEL KANAN: HASIL & PENJELASAN PROSES -->
+  <aside class="panel-right">
+    <div class="card">
+      <h2 class="section-title">Hasil Pencarian</h2>
+      <table class="stat-table">
+        <tr><td>Algoritma</td><td id="resAlgo">-</td></tr>
+        <tr><td>Status</td><td id="resStatus">-</td></tr>
+        <tr><td>Petak Diperiksa</td><td id="resVisited">-</td></tr>
+        <tr><td>Jumlah Langkah</td><td id="resSteps">-</td></tr>
+        <tr><td>Total Biaya</td><td id="resCost">-</td></tr>
+        <tr><td>Heuristik</td><td id="resHeur">-</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Penjelasan Proses</h2>
+      <div class="explain-box" id="explainPanel">
+        <p>Pilih <b>Lokasi Awal</b>, <b>Lokasi Tujuan</b>, dan <b>Algoritma</b>, lalu tekan tombol <b>Mulai Pencarian Rute</b> untuk mengamati cara kerja algoritma.</p>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script src="pathfinding.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
